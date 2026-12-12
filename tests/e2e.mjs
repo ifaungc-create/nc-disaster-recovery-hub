@@ -405,8 +405,9 @@ try {
 
   // ---- new tiles (English): cultural food + home care
   await go('home');
-  assert.ok(await page.locator('.tile.need[href="#cultural-food"]').count());
-  await page.click('.tile[href="#cultural-food"]'); await page.waitForSelector('#cfout li.food');
+  assert.ok(await page.locator('.tile.need[href="#resources/g-food"]').count());
+  await page.click('.tile[href="#resources/g-food"]'); await page.waitForSelector('main a.rowlink[href="#cultural-food"]');
+  await page.click('main a.rowlink[href="#cultural-food"]'); await page.waitForSelector('#cfout li.food');
   const allN = Number((await page.textContent('#cfsum')).match(/\d+/)[0]); assert.ok(allN >= 50, 'cultural food count ' + allN);
   const cfHeads = await page.$$eval('#cfout > h3', (hs) => hs.map((h) => h.id)); assert.deepEqual(cfHeads, ['cf-free', 'cf-banks', 'cf-stores'], 'free first, then food banks, then stores');
   assert.equal(await page.locator('#cf-banks + p + ul li').count() >= 7, true);
@@ -440,17 +441,21 @@ try {
     const X = process.env.EXTRA_SHOTS || '';
     const xs = async (name) => { if (X) await page.screenshot({ path: X + name + '.png', fullPage: true }); };
     await page.evaluate(() => localStorage.removeItem('ncdrh.location')); await go('home');
-    assert.deepEqual(await page.$$eval('#needtiles .tile.need', (as) => as.map((a) => a.getAttribute('href'))), ['#resources/housing', '#cultural-food', '#resources/g-money', '#resources/g-documents', '#resources/g-legal', '#counties']);
-    assert.equal(await page.locator('main .tile').count(), 6); assert.equal(await page.getAttribute('#allhelp', 'href'), '#resources');
+    assert.deepEqual(await page.$$eval('#needtiles .tile.need', (as) => as.map((a) => a.getAttribute('href'))), ['#resources/g-housing', '#resources/g-food', '#resources/g-money', '#resources/g-jobs', '#resources/g-documents', '#resources/g-legal', '#resources/g-comm', '#counties']);
+    assert.equal(await page.locator('main .tile').count(), 8); assert.equal(await page.getAttribute('#allhelp', 'href'), '#resources');
     assert.deepEqual(await page.$$eval('nav.bottom a', (as) => as.map((a) => a.textContent.trim())), ['Home', 'My Notes', 'All help', 'My county', 'Settings']);
-    await xs('home-en'); step('Home: six need tiles, "See all help", bottom tabs "All help" and "My county"');
+    await xs('home-en'); step('Home: eight need tiles, "See all help", bottom tabs "All help" and "My county"');
     await go('resources'); assert.equal(await page.textContent('main h2'), 'All help');
-    assert.deepEqual(await page.$$eval('section.hgroup h3', (hs) => hs.map((h) => h.textContent)), ['Housing & shelter', 'Food & home', 'Financial assistance & jobs', 'Documents & insurance', 'Legal & scams', 'My county', 'More help']);
+    assert.deepEqual(await page.$$eval('section.hgroup h3', (hs) => hs.map((h) => h.textContent)), ['Housing & shelter', 'Food', 'Money & emergency help', 'Jobs', 'Documents & insurance', 'Legal & scams', 'Communication', 'My county']);
     const hrefs = await page.$$eval('section.hgroup a.rowlink', (as) => as.map((a) => a.getAttribute('href')));
-    for (const h of ['#resources/housing', '#hotels', '#owner-check', '#resources/relocating', '#cultural-food', '#home-care', '#resources/jobs', '#resources/relief', '#phone', '#resources/documents', '#resources/insurance', '#resources/fire-report', '#resources/legal', '#resources/boardup', '#counties', '#fire', '#schools', '#sources', '#translation', '#alerts']) assert.ok(hrefs.includes(h), 'All help lists ' + h);
+    for (const h of ['#resources/housing', '#hotels', '#owner-check', '#resources/relocating', '#cultural-food', '#home-care', '#resources/jobs', '#resources/relief', '#phone', '#resources/documents', '#resources/insurance', '#resources/fire-report', '#resources/legal', '#resources/boardup', '#counties', '#fire', '#schools', '#sources', '#translation', '#alerts', '#binder', '#resources/relocating/2', '#resources/housing/5', '#resources/jobs/2']) assert.ok(hrefs.includes(h), 'All help lists ' + h);
     await xs('all-help-en');
-    await go('resources/g-legal'); assert.equal(await page.textContent('main h2'), 'Legal & scams'); assert.deepEqual(await page.$$eval('main a.rowlink', (as) => as.map((a) => a.getAttribute('href'))), ['#resources/legal', '#owner-check', '#resources/boardup']);
-    step('All help: seven groups hold every guide and tool; Home tiles open the same groups');
+    await go('resources/g-legal'); assert.equal(await page.textContent('main h2'), 'Legal & scams'); assert.deepEqual(await page.$$eval('main a.rowlink', (as) => as.map((a) => a.getAttribute('href'))), ['#resources/legal', '#owner-check', '#resources/boardup', '#resources/legal/5']);
+    await go('resources/g-comm'); assert.equal(await page.textContent('main h2'), 'Communication'); assert.deepEqual(await page.$$eval('main a.rowlink', (as) => as.map((a) => a.getAttribute('href'))), ['#phone', '#translation']);
+    await go('resources/g-money'); await page.click('main a.rowlink[href="#resources/housing/5"]'); await page.waitForSelector('#ri-housing-5');
+    await page.waitForFunction(() => document.activeElement?.id === 'ri-housing-5'); assert.match(await page.textContent('#ri-housing-5 h3'), /SBA disaster loans/);
+    await go('resources/housing/2'); await page.waitForFunction(() => document.activeElement?.id === 'hrent');
+    step('All help: eight groups hold every guide and tool; Home tiles open the same groups; a row can open a page at one item');
 
     // Red Cross notice before any Red Cross call
     await go('home'); await page.click('.crisis a.rc'); await page.waitForSelector('#rcnote');
@@ -508,7 +513,7 @@ try {
     await page.evaluate(() => localStorage.setItem('ncdrh.lang', 'es')); await go('resources/housing'); await page.reload(); await page.waitForSelector('#hcheck');
     assert.match(await page.textContent('#hcheck'), /Revise un anuncio antes de pagar/); await page.click('#ri-housing-0 a.tel[href="tel:+18007332767"]'); await page.waitForSelector('#rcnote');
     assert.match(await page.textContent('#rcnote'), /La Cruz Roja es una agencia de ayuda en casos de desastre/); assert.equal(await page.getAttribute('html', 'lang'), 'es'); await xs('red-cross-notice-es'); await page.click('#rc_close');
-    await go('home'); assert.match(await page.textContent('#needtiles'), /Vivienda y refugio[\s\S]*Comida[\s\S]*Asistencia financiera y empleo[\s\S]*Documentos y seguros[\s\S]*Ayuda legal y estafas[\s\S]*Mi condado/); await xs('home-es');
+    await go('home'); assert.match(await page.textContent('#needtiles'), /Vivienda y refugio[\s\S]*Comida[\s\S]*Dinero y ayuda de emergencia[\s\S]*Empleo[\s\S]*Documentos y seguros[\s\S]*Ayuda legal y estafas[\s\S]*Comunicación[\s\S]*Mi condado/); await xs('home-es');
     await page.evaluate(() => { localStorage.setItem('ncdrh.lang', 'en'); localStorage.removeItem('ncdrh.location'); }); await page.reload(); await page.waitForSelector('#needtiles');
     step('new Home, owner check and Red Cross notice in Spanish');
   }

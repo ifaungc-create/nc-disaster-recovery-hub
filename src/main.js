@@ -91,8 +91,8 @@ const screens = { ...fireHelpScreens, ...notesScreens, ...placeScreens, ...infoS
 
 screens.home = async () => {
   const loc = getLoc(); const me = ctx.me; const rideOn = me ? await ridesOpen() : false;
-  // Six need-based tiles; everything else is one tap away under "See all help" (same groups as the All help screen).
-  const TICO = { housing: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', food: 'M4 10h16l-1.5 9h-13zM8 10l2-6M16 10l-2-6', money: 'M3 7h18v13H3zM9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18', docs: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', legal: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2 2 4-4', county: 'M12 21s7-6.2 7-11a7 7 0 00-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z' };
+  // Eight need-based tiles. Each opens its group on the All help screen (#resources/g-…), so a thing has one name and the same place everywhere.
+  const TICO = { housing: 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6', food: 'M4 10h16l-1.5 9h-13zM8 10l2-6M16 10l-2-6', money: 'M12 3v18M17 7H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6', jobs: 'M3 7h18v13H3zM9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18', comm: 'M4 5h16v11H9l-5 4zM8 10h8', docs: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5', legal: 'M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2 2 4-4', county: 'M12 21s7-6.2 7-11a7 7 0 00-14 0c0 4.8 7 11 7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z' };
   const tile = (href, icon, b, s) => `<a class="tile need" href="#${href}"><span class="tico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TICO[icon]}"/></svg></span><b>${b}</b><span>${s}</span></a>`;
   return { html: `
     ${calmButton()}
@@ -103,11 +103,13 @@ screens.home = async () => {
     <div class="card loc"><div>${loc?.county ? `<b>${t('Your county: {county}', { county: esc(loc.county) })}</b><br><span class="small">${t('Saved on this device only')}</span>` : `<b>${t('Find your county')}</b><br><span class="small">${t("Shows your county's offices and nearby fire departments first.")}</span>`}</div>${loc?.county ? `<a class="btn small" href="#county/${encodeURIComponent(loc.county)}">${t('Open')}</a>` : `<a class="btn small" href="#counties">${t('Choose')}</a>`}</div>
     <h3 class="signhead" id="needhead">${t('What do you need?')}</h3>
     <div class="tiles" id="needtiles">
-      ${tile('resources/housing', 'housing', t('Housing & shelter'), t('Tonight, hotels, rentals, FEMA'))}
-      ${tile('cultural-food', 'food', t('Food'), t('Pantries and stores: halal, kosher, Latino, Asian'))}
-      ${tile('resources/g-money', 'money', t('Financial assistance &amp; jobs'), t('Unemployment, jobs, relief groups'))}
-      ${tile('resources/g-documents', 'docs', t('Documents &amp; insurance'), t('IDs, fire report, claims'))}
+      ${tile('resources/g-housing', 'housing', t('Housing & shelter'), t('Tonight, hotels, rentals, repairs, moving'))}
+      ${tile('resources/g-food', 'food', t('Food'), t('Pantries, halal, kosher, Latino, Asian, SNAP'))}
+      ${tile('resources/g-money', 'money', t('Money &amp; emergency help'), t('FEMA, unemployment, loans, relief groups'))}
+      ${tile('resources/g-jobs', 'jobs', t('Jobs'), t('Job listings and training'))}
+      ${tile('resources/g-documents', 'docs', t('Documents &amp; insurance'), t('IDs, fire report, claims, Recovery Binder'))}
       ${tile('resources/g-legal', 'legal', t('Legal &amp; scams'), t('Free legal help, check a rental, contractors'))}
+      ${tile('resources/g-comm', 'comm', t('Communication'), t('Free phone number, TextNow, translation'))}
       ${tile(loc?.county ? 'county/' + encodeURIComponent(loc.county) : 'counties', 'county', t('My county'), t('Offices, fire departments, schools'))}
     </div>
     <a class="btn secondary" href="#resources" id="allhelp">${t('See all help')}</a>

@@ -24,13 +24,14 @@ const item = (it, id = '') => `<div class="card${it.warn ? ' warn' : ''}"${id ? 
 // (#resources/g-money and so on), so each thing has one name and one place.
 const GROUPS = () => { const S = Object.fromEntries(sections().map((x) => [x.id, [`resources/${x.id}`, x.title, x.short]]));
   return [
-    { id: 'housing', title: t('Housing & shelter'), rows: [S.housing, ['hotels', t('Hotels nearby'), t('Directions and call')], ['owner-check', t('Check a rental listing'), t('See who the county says owns it')], S.relocating] },
-    { id: 'food', title: t('Food &amp; home'), rows: [['cultural-food', t('Cultural food: pantries & stores'), t('Halal, kosher, Latino, Asian and more')], ['home-care', t('Home care after a fire or flood'), t('Clean, dry, stop mold, save food')]] },
-    { id: 'money', title: t('Financial assistance &amp; jobs'), rows: [S.jobs, S.relief, ['phone', t('Get a phone number'), t('Free and low-cost options')]] },
-    { id: 'documents', title: t('Documents &amp; insurance'), rows: [S.documents, S.insurance, S['fire-report']] },
-    { id: 'legal', title: t('Legal &amp; scams'), rows: [S.legal, ['owner-check', t('Check a rental listing'), t('See who the county says owns it')], S.boardup] },
-    { id: 'county', title: t('My county'), rows: [['counties', t('County services'), t('EM, DSS, health, Register of Deeds')], ['fire', t('Fire departments'), t('Find by county, ZIP or name')], ['schools', t('School districts'), t('All NC districts by county')], ['sources', t('Official sources'), t('Government resources by county and type of help')]] },
-    { id: 'more', title: t('More help'), rows: [['translation', t('Translation apps & interpreters'), t('Other languages, free interpreters')], ['alerts', t('Alerts'), t('Recovery news for NC or your county')], ...(ADAPTER === 'remote' ? [['resources/community', t('Added by verified responders'), t('Checked by an administrator')]] : [])] },
+    { id: 'housing', title: t('Housing & shelter'), rows: [['resources/housing/0', t('Shelter tonight'), t('Open shelters, NC 211, Red Cross')], ['hotels', t('Hotels nearby'), t('Directions and call')], ['resources/housing/2', t('Find a rental home'), t('Zillow, NCHousingSearch.org, Airbnb')], ['owner-check', t('Check a rental listing'), t('See who the county says owns it')], ['resources/housing/1', t('FEMA housing help'), t('Temporary housing and repairs')], ['resources/housing/3', t('Home repair programs'), t('Renew NC and ReBuild NC')], ['home-care', t('Clean up your home'), t('After a fire or flood: dry out, stop mold')], S.boardup, S.relocating, ['resources/housing', t('The whole housing guide'), t('Shelter, FEMA, rentals and repairs on one page')]] },
+    { id: 'food', title: t('Food'), rows: [['cultural-food', t('Food pantries and stores'), t('Free food, halal, kosher, Latino, Asian and more')], ['resources/relocating/2', t('Food benefits (SNAP and EBT)'), t('Food and Nutrition Services, Medicaid, Work First')], ['home-care', t('Is my food safe?'), t('After a fire, flood or power outage')], ['resources/relief', t('Groups that give food and supplies'), t('Red Cross, Salvation Army, NC VOAD and more')]] },
+    { id: 'money', title: t('Money &amp; emergency help'), rows: [['resources/housing/1', t('FEMA disaster assistance'), t('Apply for FEMA help')], ['resources/jobs/0', t('Disaster Unemployment Assistance'), t('If the disaster cost you your work')], ['resources/jobs/1', t('Unemployment insurance'), t('Regular unemployment benefits')], ['resources/housing/5', t('SBA disaster loans'), t('For homeowners and renters, not only businesses')], S.relief, ['resources/housing/7', t('Disaster case management'), t('Help making a recovery plan')], ['resources/housing/6', t('Someone to talk to'), t('Free crisis counseling (Hope4NC)')]] },
+    { id: 'jobs', title: t('Jobs'), rows: [['resources/jobs/2', t('Find a job or training'), t('NCWorks job listings and training')], ['resources/jobs/0', t('Disaster Unemployment Assistance'), t('If the disaster cost you your work')], ['resources/jobs/1', t('Unemployment insurance'), t('Regular unemployment benefits')], S.jobs] },
+    { id: 'documents', title: t('Documents &amp; insurance'), rows: [S.documents, S.insurance, S['fire-report'], ['binder', t('My Recovery Binder'), t('Everything agencies ask for, and a PDF')]] },
+    { id: 'legal', title: t('Legal &amp; scams'), rows: [S.legal, ['owner-check', t('Check a rental listing'), t('See who the county says owns it')], S.boardup, ['resources/legal/5', t('Report price gouging or a scam'), t('NC Department of Justice')]] },
+    { id: 'comm', title: t('Communication'), rows: [['phone', t('Get a phone number'), t('TextNow, Google Voice, Lifeline')], ['translation', t('Translation apps & interpreters'), t('Other languages, free interpreters')]] },
+    { id: 'county', title: t('My county'), rows: [['counties', t('County services'), t('EM, DSS, health, Register of Deeds')], ['fire', t('Fire departments'), t('Find by county, ZIP or name')], ['schools', t('School districts'), t('All NC districts by county')], ['alerts', t('Alerts'), t('Recovery news for NC or your county')], ['sources', t('Official sources'), t('Government resources by county and type of help')], ...(ADAPTER === 'remote' ? [['resources/community', t('Added by verified responders'), t('Checked by an administrator')]] : [])] },
   ]; };
 // Section titles from the content files are plain text; t() titles carry &amp;. Both are safe to print as is after this.
 const rowTitle = (x) => (/&amp;/.test(x) ? x : esc(x));
@@ -69,8 +70,14 @@ async function resources(parts) {
   const html = `<p><a href="#resources">‹ ${t('All help')}</a></p><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p>${housing ? housingJumps() : ''}${esNote()}${srcNote()}${dir ? dir.html : ''}${cards}
     ${communityBlock(added, t('Added by verified responders'))}
     <p class="small srcnote">${t('Numbers and links checked {date}. Programs change: confirm details with the agency.', { date: esc(DATA_DATE) })} <a href="#sources">${t('Official sources')}</a></p>`;
-  if (housing) return { html, bind() { document.querySelectorAll('[data-jumpto]').forEach((b) => (b.onclick = () => { const el = document.getElementById(b.dataset.jumpto); if (el) { el.tabIndex = -1; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } })); } };
-  return dir?.bind ? { html, bind: dir.bind } : html;
+  // #resources/<section>/<n> opens the page at its item n (a Home tile row such as "SBA disaster loans").
+  const n = /^\d+$/.test(parts[1] || '') ? Number(parts[1]) : -1;
+  const target = n < 0 || n >= s.items.length ? '' : housing && n === 2 ? 'hrent' : `ri-${s.id}-${n}`;
+  const goTo = (id) => { const el = id && document.getElementById(id); if (el) { el.tabIndex = -1; el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); return true; } return false; };
+  const jumpTo = () => { if (target) setTimeout(() => goTo(target), 0); };
+  if (housing) return { html, bind() { document.querySelectorAll('[data-jumpto]').forEach((b) => (b.onclick = () => goTo(b.dataset.jumpto))); jumpTo(); } };
+  if (dir?.bind) return { html, bind() { dir.bind(); jumpTo(); } };
+  return target ? { html, bind: jumpTo } : html;
 }
 
 const phone = () => { const PHONE = phoneInfo(); return `<h2>${t('Get a phone number')}</h2><p>${esc(PHONE.intro)}</p>${esNote()}${srcNote()}${PHONE.options.map(item).join('')}
